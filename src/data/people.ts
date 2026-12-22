@@ -13,15 +13,25 @@ export interface Person {
   photo: string | null;
 }
 
+export interface Alumnus {
+  name: string;
+  href: string | null;
+  role: string;
+  years: string;
+  next: string;
+}
+
 export interface PeopleData {
   pi: { photo: string | null; website: string | null } | null;
   members: Person[];
+  alumni: Alumnus[];
 }
 
 export function loadPeople(): PeopleData {
   const file = path.resolve('src/generated/people.json');
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as PeopleData;
+    const data = JSON.parse(readFileSync(file, 'utf8')) as PeopleData;
+    return { ...data, alumni: data.alumni ?? [] };
   } catch {
     throw new Error(`Missing ${file}. Run "npm run sync" (needs LAB_DB_PATH) before building.`);
   }
