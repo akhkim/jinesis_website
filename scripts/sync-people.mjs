@@ -108,7 +108,10 @@ const ALUMNI_SQL = `
     AND id <> :pi
     AND (',' || replace(lower(coalesce(json_extract(payload_json, '$.member_type'), '')), ' ', '') || ',') LIKE '%,alumni,%'
   ORDER BY
-    coalesce(nullif(json_extract(payload_json, '$.graduated_month'), ''), '0000-00') DESC,
+    -- Latest first: by graduation month, or join month when graduation is missing; no dates at the end.
+    coalesce(nullif(json_extract(payload_json, '$.graduated_month'), ''),
+             nullif(json_extract(payload_json, '$.joined_month'), ''), '0000-00') DESC,
+    coalesce(nullif(json_extract(payload_json, '$.joined_month'), ''), '0000-00') DESC,
     lower(json_extract(payload_json, '$.name')) ASC
 `;
 
