@@ -4,7 +4,7 @@ import MemberCard from '../components/MemberCard.astro';
 import { LINKS } from '../config';
 import { loadPeople, photoUrl } from '../data/people';
 
-const { pi, members } = loadPeople();
+const { pi, members, alumni } = loadPeople();
 const piPhoto = photoUrl(pi?.photo ?? null);
 const piWebsite = pi?.website ?? LINKS.piWebsiteFallback;
 ---
@@ -37,9 +37,28 @@ const piWebsite = pi?.website ?? LINKS.piWebsiteFallback;
       <h2 class="section__title section__title--sm">Members</h2>
     </div>
     <div class="members__grid">
-      {members.map((m) => <MemberCard person={m} />)}
+      {members.map((m, i) => <MemberCard person={m} eager={i < 6} />)}
     </div>
   </section>
+
+  {alumni.length > 0 && (
+    <section class="container alumni">
+      <div class="members__head">
+        <h2 class="section__title section__title--sm">Alumni</h2>
+      </div>
+      <ul class="alumni__list">
+        {alumni.map((a) => (
+          <li class="alumni__item">
+            {a.href
+              ? <a class="alumni__name" href={a.href} rel="noopener noreferrer">{a.name}</a>
+              : <span class="alumni__name">{a.name}</span>}
+            {(a.role || a.years) && <span class="alumni__meta">{[a.role, a.years].filter(Boolean).join(', ')}</span>}
+            {a.next && <><span class="alumni__arrow" aria-hidden="true">→</span><span class="alumni__next"><span class="visually-hidden">Now: </span>{a.next}</span></>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   <section class="cta">
     <div class="container cta__inner">

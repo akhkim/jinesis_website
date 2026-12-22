@@ -1,26 +1,32 @@
 ---
 import { type Person, initials, photoUrl } from '../data/people';
-interface Props { person: Person }
-const { person } = Astro.props;
+interface Props { person: Person; eager?: boolean }
+const { person, eager = false } = Astro.props;
+
 const src = photoUrl(person.photo);
 const links = [
   { label: 'Website', href: person.links.website },
   { label: 'LinkedIn', href: person.links.linkedin },
-  { label: 'Google Scholar', href: person.links.scholar },
+  { label: 'Scholar', href: person.links.scholar },
 ].filter((l) => l.href);
+
+// Show 2 research areas; add a 3rd only when all three are short enough to fit the card.
+const SHORT_ENOUGH = 44; // characters, roughly two lines at the narrowest card width
+const shown = person.areas.slice(0, 3).join(' · ').length <= SHORT_ENOUGH ? person.areas.slice(0, 3) : person.areas.slice(0, 2);
+const areas = shown.join(' · ');
 ---
 <article class="member-card">
   {src
-    ? <img class="avatar" src={src} alt="" width="56" height="56" loading="lazy" decoding="async" />
-    : <span class="avatar avatar--initials" aria-hidden="true">{initials(person.name)}</span>}
-  <div class="member-card__body">
+    ? <img class="member-card__photo" src={src} alt="" width="160" height="160" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    : <div class="member-card__photo member-card__photo--initials" aria-hidden="true">{initials(person.name)}</div>}
+  <div class="member-card__info">
     <h3 class="member-card__name">{person.name}</h3>
     {person.role && <p class="member-card__role">{person.role}</p>}
-    {person.areas.length > 0 && <p class="member-card__areas">{person.areas.join(' · ')}</p>}
-    {links.length > 0 && (
-      <div class="member-card__links">
-        {links.map((l) => <a href={l.href} rel="noopener noreferrer">{l.label}</a>)}
-      </div>
-    )}
+    {areas && <p class="member-card__areas" title={person.areas.join(' · ')}>{areas}</p>}
   </div>
+  {links.length > 0 && (
+    <div class="member-card__links">
+      {links.map((l) => <a href={l.href} rel="noopener noreferrer">{l.label}</a>)}
+    </div>
+  )}
 </article>
