@@ -1,0 +1,26 @@
+---
+import { type Person, initials, photoUrl } from '../data/people';
+interface Props { person: Person }
+const { person } = Astro.props;
+const src = photoUrl(person.photo);
+const links = [
+  { label: 'Website', href: person.links.website },
+  { label: 'LinkedIn', href: person.links.linkedin },
+  { label: 'Google Scholar', href: person.links.scholar },
+].filter((l) => l.href);
+---
+<article class="member-card">
+  {src
+    ? <img class="avatar" src={src} alt="" width="56" height="56" loading="lazy" decoding="async" />
+    : <span class="avatar avatar--initials" aria-hidden="true">{initials(person.name)}</span>}
+  <div class="member-card__body">
+    <h3 class="member-card__name">{person.name}</h3>
+    {person.role && <p class="member-card__role">{person.role}</p>}
+    {person.areas.length > 0 && <p class="member-card__areas">{person.areas.join(' · ')}</p>}
+    {links.length > 0 && (
+      <div class="member-card__links">
+        {links.map((l) => <a href={l.href} rel="noopener noreferrer">{l.label}</a>)}
+      </div>
+    )}
+  </div>
+</article>

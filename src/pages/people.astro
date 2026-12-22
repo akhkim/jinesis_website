@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import MemberCard from '../components/MemberCard.astro';
+import { LINKS } from '../config';
+import { loadPeople, photoUrl } from '../data/people';
+
+const { pi, members } = loadPeople();
+const piPhoto = photoUrl(pi?.photo ?? null);
+const piWebsite = pi?.website ?? LINKS.piWebsiteFallback;
+---
+<Base title="People — Jinesis Lab" current="people">
+  <section class="container page-intro">
+    <h1 class="page-title">People</h1>
+    <p class="lead">Jinesis Lab was founded in 2025 and has a Toronto team, a European team and a global team of researchers.</p>
+  </section>
+
+  <section class="container pi-section">
+    <div class="pi-card">
+      {piPhoto
+        ? <img class="pi-card__photo" src={piPhoto} alt="Zhijing Jin" width="160" height="160" />
+        : <div class="pi-card__photo pi-card__photo--empty" aria-hidden="true">ZJ</div>}
+      <div class="pi-card__body">
+        <p class="eyebrow">Principal investigator</p>
+        <h2 class="pi-card__name">Zhijing Jin</h2>
+        <p class="pi-card__bio">Assistant Professor, University of Toronto · Research Scientist, Max Planck Institute · Founder, EuroSafeAI. CIFAR AI Chair, member of the EU AI Scientific Panel and ELLIS advisor.</p>
+        <div class="pi-card__links">
+          <a href={piWebsite}>Website</a>
+          <a href={LINKS.scholar}>Google Scholar</a>
+          <a href={LINKS.piEmail}>Email</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container members">
+    <div class="members__head">
+      <h2 class="section__title section__title--sm">Members</h2>
+    </div>
+    <div class="members__grid">
+      {members.map((m) => <MemberCard person={m} />)}
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="container cta__inner">
+      <div class="cta__text">
+        <h2 class="section__title section__title--sm">Want to join the lab?</h2>
+        <p>Positions for student researchers, PhD students, postdocs and interns, with how to apply for each.</p>
+      </div>
+      <a class="btn" href={LINKS.join}>See open positions</a>
+    </div>
+  </section>
+</Base>

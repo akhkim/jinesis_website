@@ -1,0 +1,20 @@
+{
+  "name": "jinesis-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-people.mjs",
+    "dev": "astro dev",
+    "build": "node scripts/sync-people.mjs && astro build",
+    "preview": "astro preview",
+    "dev-db": "node scripts/make-dev-db.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6"
+  }
+}

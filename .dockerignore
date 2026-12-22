@@ -1,0 +1,13 @@
+.git
+local
+node_modules
+dist
+.astro
+src/generated
+public/photos
+.env
+.env.*
+*.sqlite
+*.sqlite3
+*.db
+*.log

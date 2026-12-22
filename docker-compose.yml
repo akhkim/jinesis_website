@@ -1,0 +1,80 @@
+# Jinesis Lab site.
+#   builder: reads the lab SQLite DB (read-only file mount, runs as the DB owner) and rebuilds static files into `site`.
+#   web:     nginx serving the `site` volume read-only. It has no access to the DB at all.
+#   tunnel:  optional Cloudflare Tunnel (`--profile tunnel`), so the EC2 box needs no inbound ports.
+# Configure via .env (see .env.example).
+
+services:
+  builder:
+    build:
+      context: .
+      dockerfile: docker/builder.Dockerfile
+      args:
+        BUILD_ID: ${BUILD_ID:-local}
+        APP_UID: ${LAB_DB_UID:-1000}
+        APP_GID: ${LAB_DB_GID:-1000}
+    # Runs as the DB owner (e.g. adminbot) so it can read the DB. Change these -> rebuild the image and
+    # recreate the `site` volume once: docker compose down -v && docker compose up -d --build
+    user: "${LAB_DB_UID:-1000}:${LAB_DB_GID:-1000}"
+    restart: unless-stopped
+    environment:
+      LAB_DB_PATH: /data/db/${LAB_DB_FILE:?set LAB_DB_FILE in .env}
+      LAB_PI_ID: ${LAB_PI_ID:-zhijing-jin}
+      BUILD_INTERVAL: ${BUILD_INTERVAL:-86400}
+      SITE_URL: ${SITE_URL:-}
+      CF_ZONE_ID: ${CF_ZONE_ID:-}
+      CF_API_TOKEN: ${CF_API_TOKEN:-}
+    volumes:
+      # Only the DB file, read-only: other files in the DB's directory stay invisible to the container.
+      - ${LAB_DB_DIR:?set LAB_DB_DIR in .env}/${LAB_DB_FILE}:/data/db/${LAB_DB_FILE}:ro
+      - site:/srv/site
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 1g
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on: [builder]
+    ports:
+      # Behind Cloudflare Tunnel use 127.0.0.1:8080 (default). For direct Cloudflare proxying use 80.
+      - "${WEB_BIND:-127.0.0.1:8080}:8080"
+    volumes:
+      - site:/srv/site:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:-}
+    depends_on: [web]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging: *logging
+
+volumes:
+  site:

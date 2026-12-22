@@ -1,0 +1,15 @@
+---
+import { LINKS } from '../config';
+interface Props { current?: 'people' }
+const { current } = Astro.props;
+---
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a href="/" class="wordmark">Jinesis Lab</a>
+    <nav aria-label="Main" class="site-nav">
+      <a href={LINKS.scholar}>Research</a>
+      <a href="/people/" aria-current={current === 'people' ? 'page' : undefined}>People</a>
+      <a href={LINKS.join} class="pill-link">Join us</a>
+    </nav>
+  </div>
+</header>
