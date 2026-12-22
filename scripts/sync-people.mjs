@@ -130,24 +130,39 @@ async function exists(p) {
 }
 
 async function fetchPhoto(rawUrl) {
-  const url = safeUrl(rawUrl);
+  const inline = /^data:image\/(jpeg|png|webp|gif);base64,/.exec(rawUrl);
+  const url = inline ? rawUrl : safeUrl(rawUrl);
   if (!url) return null;
-  const u = new URL(url);
-  if (u.protocol !== 'https:' || !PHOTO_HOSTS.includes(u.hostname.toLowerCase())) {
-    console.warn(`  photo host not allowed: ${u.hostname}`);
-    return null;
+  if (inline) {
+    if (url.length - inline[0].length > 4 * Math.ceil(MAX_PHOTO_BYTES / 3)) return null;
+  } else {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !PHOTO_HOSTS.includes(u.hostname.toLowerCase())) {
+      console.warn(`  photo host not allowed: ${u.hostname}`);
+      return null;
+    }
   }
   const file = photoName(url);
   const dest = path.join(PHOTO_DIR, file);
   if (await exists(dest)) return file; // URL unchanged -> photo unchanged
 
   try {
-    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (!(res.headers.get('content-type') || '').startsWith('image/')) throw new Error('not an image');
-    if (Number(res.headers.get('content-length') || 0) > MAX_PHOTO_BYTES) throw new Error('too large');
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > MAX_PHOTO_BYTES) throw new Error('too large');
+    let buf;
+    if (inline) {
+      const encoded = url.slice(inline[0].length);
+      if (!encoded || encoded.length % 4 || /[^A-Za-z0-9+/=]/.test(encoded)) return null;
+      buf = Buffer.from(encoded, 'base64');
+      if (buf.length > MAX_PHOTO_BYTES || buf.toString('base64') !== encoded) return null;
+      const info = await sharp(buf, { limitInputPixels: 40_000_000 }).metadata();
+      if (info.format !== inline[1]) return null;
+    } else {
+      const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!(res.headers.get('content-type') || '').startsWith('image/')) throw new Error('not an image');
+      if (Number(res.headers.get('content-length') || 0) > MAX_PHOTO_BYTES) throw new Error('too large');
+      buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > MAX_PHOTO_BYTES) throw new Error('too large');
+    }
     // Re-encode: normalises format/size and drops all metadata (EXIF, GPS, ...).
     const out = await sharp(buf, { limitInputPixels: 40_000_000 })
       .rotate()
@@ -157,7 +172,7 @@ async function fetchPhoto(rawUrl) {
     await writeFile(dest, out);
     return file;
   } catch (err) {
-    console.warn(`  photo download failed (${err.message}); using initials`);
+    console.warn(`  photo processing failed (${err.message}); using initials`);
     return null;
   }
 }
